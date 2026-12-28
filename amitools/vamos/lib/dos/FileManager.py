@@ -21,7 +21,8 @@ class FileManager:
     self.mem = mem
 
     self.files_by_b_addr = {}
-
+    self.files_last_mode = {}
+    
     # get current umask
     self.umask = os.umask(0)
     os.umask(self.umask)
@@ -45,6 +46,8 @@ class FileManager:
   def _register_file(self, fh):
     baddr  = fh.alloc_fh(self.alloc, self.fs_handler_port)
     self.files_by_b_addr[baddr] = fh
+    if baddr in self.files_last_mode:
+      del self.files_last_mode[baddr]
     handle = AccessStruct(self.mem,FileHandleDef,struct_addr=baddr * 4)
     handle.w_s("fh_End",0xffffffff)
     log_file.info("registered: %s" % fh)
@@ -57,6 +60,8 @@ class FileManager:
     else:
       raise ValueError("Invalid File to unregister: %s" % fh)       
     del self.files_by_b_addr[fh.b_addr]
+    if fh.b_addr in self.files_last_mode:
+      del self.files_last_mode[fh.b_addr]
     log_file.info("unregistered: %s"% fh)
     fh.free_fh(self.alloc)
 
@@ -120,6 +125,14 @@ class FileManager:
       return None
     if b_addr in self.files_by_b_addr:
       fh = self.files_by_b_addr[b_addr]
+      # Check whether we are switching from reading to writing
+      if b_addr in self.files_last_mode:
+        last = self.files_last_mode[b_addr]
+        if last == False and for_writing == True:
+          fh.seek(0,1)
+        elif last == True and for_writing == False:
+          fh.seek(0,1)
+      self.files_last_mode[b_addr] = for_writing
       # AmigaDos has no problem reading from an output console handle
       # or writing to the input handle for the console.
       if for_writing == True and fh.obj == sys.stdin:

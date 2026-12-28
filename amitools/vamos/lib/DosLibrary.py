@@ -584,7 +584,7 @@ class DosLibrary(AmigaLibrary):
     # Again, this is actually buffered I/O and I should really
     # go through all the buffer logic. However, for the time
     # being, keep it unbuffered.
-    fh = self.file_mgr.get_by_b_addr(fh_b_addr,True)
+    fh = self.file_mgr.get_by_b_addr(fh_b_addr,False)
     data = fh.read(size * number)
     if data == -1:
       got = 0 # simple error handling
@@ -853,7 +853,7 @@ class DosLibrary(AmigaLibrary):
 
   def IsInteractive(self, ctx):
     fh_b_addr = ctx.cpu.r_reg(REG_D1)
-    fh = self.file_mgr.get_by_b_addr(fh_b_addr,False)
+    fh = self.file_mgr.get_by_b_addr(fh_b_addr)
     res = fh.is_interactive()
     log_dos.info("IsInteractive(%s): %s" % (fh, res))
     if res:
